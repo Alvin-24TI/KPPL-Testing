@@ -11,3 +11,5 @@
 [1210/144728.106:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
 [1210/144854.063:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
 [1210/144854.079:ERROR:media\base\win\mf_initializer.cc:45] Failed to start Media Foundation, accelerated media functionality may be disabled. If you're using Windows N, see https://support.microsoft.com/en-us/topic/media-feature-pack-for-windows-10-n-may-2020-ebbdf559-b84c-0fc2-bd51-e23c9f6a4439 for information on how to install the Media Feature Pack. Error: Could not load mf.dll: The specified module could not be found. (0x7E)
+[1217/132701.422:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1217/132701.444:ERROR:media\base\win\mf_initializer.cc:45] Failed to start Media Foundation, accelerated media functionality may be disabled. If you're using Windows N, see https://support.microsoft.com/en-us/topic/media-feature-pack-for-windows-10-n-may-2020-ebbdf559-b84c-0fc2-bd51-e23c9f6a4439 for information on how to install the Media Feature Pack. Error: Could not load mf.dll: The specified module could not be found. (0x7E)

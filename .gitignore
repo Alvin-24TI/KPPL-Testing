@@ -5,4 +5,5 @@ frontend/dist/
 test-results/
 playwright-report/
 backend/.env
+.scannerwork/
 .DS_Store

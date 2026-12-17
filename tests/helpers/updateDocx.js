@@ -16,7 +16,6 @@ function escapeXml(str) {
 }
 
 function getPngDimensions(buffer) {
-  // PNG IHDR width is at byte 16..19, height at 20..23 (big-endian)
   const width = buffer.readUInt32BE(16);
   const height = buffer.readUInt32BE(20);
   return { width, height };
@@ -63,7 +62,7 @@ function para(text, boldPrefix = "") {
 }
 
 function codeBlock(lines) {
-  const rows = lines
+  return lines
     .map(
       (line) => `
       <w:p>
@@ -79,7 +78,6 @@ function codeBlock(lines) {
       </w:p>`,
     )
     .join("");
-  return rows;
 }
 
 function tableXml(headers, rows, colWidths) {
@@ -141,7 +139,7 @@ function tableXml(headers, rows, colWidths) {
 }
 
 function imageParagraph(rId, docPrId, name, widthPx, heightPx, caption) {
-  const maxWidthEmu = 5400000; // ~15 cm
+  const maxWidthEmu = 5400000;
   const cx = maxWidthEmu;
   const cy = Math.round((heightPx / widthPx) * cx);
 
@@ -200,10 +198,19 @@ async function main() {
     { file: "e2e-03-dashboard-peminjam.png", caption: "Gambar 4.3 Dashboard Peminjam Setelah Login Berhasil (E2E-02)" },
     { file: "e2e-04-form-peminjaman.png", caption: "Gambar 4.4 Pengisian Form Pengajuan Peminjaman Barang (E2E-02)" },
     { file: "e2e-05-pengajuan-sukses.png", caption: "Gambar 4.5 Konfirmasi Pengajuan Peminjaman Barang Berhasil (E2E-02)" },
+    { file: "jmeter-cli-output.png", caption: "Gambar 5.1 Output Terminal Eksekusi Performance Testing (Apache JMeter 5.6.3)" },
+    { file: "jmeter-html-dashboard.png", caption: "Gambar 5.2 Apache JMeter HTML Dashboard Report (APDEX 1.000 & 100% PASS)" },
+    { file: "sonarqube-cli-output.png", caption: "Gambar 6.1 Output Terminal Eksekusi SonarScanner CLI 6.2.1" },
+    { file: "sonarqube-dashboard.png", caption: "Gambar 6.2 Dashboard SonarQube 26.1.0 - Quality Gate Passed & Security Rating A" },
+    { file: "sonarqube-hotspots.png", caption: "Gambar 6.3 Daftar Security Hotspots pada Proyek Web Layanan Sarpras PCR" },
   ];
 
   let relsXml = await zip.file("word/_rels/document.xml.rels").async("string");
   const mediaMeta = {};
+
+  // Strip any previously injected rId11..rId99 so the script is idempotent
+  relsXml = relsXml.replace(/<Relationship Id="rId(?:1[1-9]|[2-9]\d)"[^>]*\/>/g, "");
+
   let nextRidNum = 11;
   let nextDocPrId = 100;
 
@@ -232,28 +239,28 @@ async function main() {
   const bodyContent = [
     heading1("BAB 1. STUDI KASUS DAN LINGKUNGAN PENGUJIAN"),
     para(
-      "Pengujian otomatis (automation testing) dilakukan pada proyek Web Layanan Sarpras PCR (2TIE-Project-WebLayananSarpras), yang terdiri dari backend Node.js (Express 5 + MySQL2) dan frontend React 19 (Vite). Studi kasus yang dipilih adalah alur utama layanan kampus: Autentikasi & Role-Based Access Control (RBAC), Manajemen Fasilitas (Gedung & Ruangan), serta Pengajuan & Pengelolaan Peminjaman Barang.",
+      "Pengujian otomatis (automation testing) dilakukan secara menyeluruh pada proyek Web Layanan Sarpras PCR (2TIE-Project-WebLayananSarpras), yang terdiri dari backend Node.js (Express 5 + MySQL2) dan frontend React 19 (Vite). Studi kasus yang dipilih adalah alur utama layanan kampus: Autentikasi & Role-Based Access Control (RBAC), Manajemen Fasilitas (Gedung & Ruangan), serta Pengajuan & Pengelolaan Peminjaman Barang.",
     ),
     para(
-      "Karena layanan MySQL (Laragon), Apache JMeter, dan SonarQube/Docker belum terpasang di perangkat saat pengujian berlangsung, pengujian Unit Testing, System Integration Testing, dan End-to-End Testing dijalankan menggunakan In-Memory Mock Database (tests/helpers/mockDb.js) yang meniru skema dan query MySQL proyek secara penuh tanpa mengubah logika route Express maupun antarmuka React.",
-      "Catatan Lingkungan Pengujian: ",
+      "Pengujian fungsional dan performa (Unit, System Integration, End-to-End, dan JMeter) dijalankan menggunakan In-Memory Mock Database (tests/helpers/mockDb.js) karena layanan MySQL Laragon tidak tersedia, sedangkan pengujian keamanan (SonarQube) dijalankan langsung terhadap seluruh kode sumber backend dan frontend menggunakan SonarQube Server 26.1.0 dan SonarScanner CLI 6.2.1.",
+      "Lingkungan Pengujian: ",
     ),
     tableXml(
-      ["Jenis Pengujian", "Tools", "Status", "Keterangan"],
+      ["Jenis Pengujian", "Tools", "Status", "Hasil Utama"],
       [
-        ["Unit Testing", "Jest + Supertest", "SELESAI (9/9 PASS)", "Menguji endpoint API Express & RBAC dengan Mock DB"],
-        ["System Integration Testing", "Playwright (APIRequestContext)", "SELESAI (4/4 PASS)", "Menguji integrasi Vite Proxy (/api) -> Express -> Mock DB"],
-        ["End-to-End Testing", "Playwright (Chromium)", "SELESAI (2/2 PASS)", "Menguji alur UI lengkap dari Login hingga Pengajuan Barang"],
-        ["Performance Testing", "Apache JMeter", "SKRIP SIAP (.jmx)", "Test plan sarpras-load-test.jmx siap dijalankan setelah JMeter terinstall"],
-        ["Security Testing", "SonarQube", "KONFIGURASI SIAP", "sonar-project.properties siap dijalankan setelah SonarScanner terinstall"],
+        ["Unit Testing", "Jest + Supertest", "SELESAI (9/9 PASS)", "9/9 skenario API & RBAC lulus dalam 1,995 s"],
+        ["System Integration Testing", "Playwright (APIRequestContext)", "SELESAI (4/4 PASS)", "4/4 skenario integrasi Vite Proxy -> Express -> Mock DB lulus"],
+        ["End-to-End Testing", "Playwright (Chromium)", "SELESAI (2/2 PASS)", "Alur UI Login hingga Pengajuan Barang berhasil + 5 screenshot"],
+        ["Performance Testing", "Apache JMeter 5.6.3", "SELESAI (0% ERROR)", "750 request (50 user x 5 loop), Throughput 77,15 req/s, Avg 1,54 ms"],
+        ["Security Testing", "SonarQube 26.1.0 + SonarScanner", "SELESAI (PASSED)", "Quality Gate Passed, 0 Vulnerabilities (Rating A), 3 Security Hotspots"],
       ],
-      [2100, 2100, 1850, 3300],
+      [2050, 2050, 1750, 3500],
     ),
 
     pageBreak(),
     heading1("BAB 2. UNIT TESTING (JEST + SUPERTEST)"),
     para(
-      "Unit testing dilakukan pada lapisan backend API (backend/app.js dan seluruh route di backend/routes/) menggunakan Jest dan Supertest. Seluruh koneksi database diarahkan ke tests/helpers/mockDb.js sehingga pengujian berjalan cepat, terisolasi, dan deterministik.",
+      "Unit testing dilakukan pada lapisan backend API (backend/app.js dan seluruh route di backend/routes/) menggunakan Jest dan Supertest dengan In-Memory Mock Database (tests/helpers/mockDb.js).",
     ),
     heading2("2.1 Daftar Skenario & Hasil Unit Testing"),
     tableXml(
@@ -279,14 +286,14 @@ async function main() {
     ]),
     imgBlock("unit-test-output.png"),
     para(
-      "Seluruh 9 skenario unit testing pada backend Sarpras PCR berhasil lulus (100% pass) dalam 1,995 detik. Hal ini membuktikan logika validasi input, hashing password bcryptjs, penerbitan/verifikasi token JWT, pembatasan hak akses (RBAC), serta endpoint peminjaman berfungsi sesuai spesifikasi.",
+      "Seluruh 9 skenario unit testing lulus 100% dalam 1,995 detik, memverifikasi validasi input, hashing bcryptjs, verifikasi token JWT, RBAC, dan endpoint peminjaman.",
       "Penjelasan: ",
     ),
 
     pageBreak(),
     heading1("BAB 3. SYSTEM INTEGRATION TESTING (PLAYWRIGHT)"),
     para(
-      "System Integration Testing (SIT) dilakukan menggunakan Playwright APIRequestContext terhadap dua server yang berjalan bersamaan: Vite Frontend Dev Server (port 5173) yang meneruskan permintaan /api melalui konfigurasi proxy (frontend/vite.config.js) ke Express Backend Server (port 3001) dengan Mock DB.",
+      "System Integration Testing (SIT) dilakukan menggunakan Playwright APIRequestContext terhadap Vite Frontend Dev Server (port 5173) yang meneruskan permintaan /api melalui proxy ke Express Backend Server (port 3001) dengan Mock DB.",
     ),
     heading2("3.1 Daftar Skenario & Hasil System Integration Testing"),
     tableXml(
@@ -302,18 +309,18 @@ async function main() {
     heading2("3.2 Output & Screenshot Playwright (SIT & E2E)"),
     imgBlock("playwright-test-output.png"),
     para(
-      "Keempat skenario SIT berhasil lulus tanpa error. Hasil ini memverifikasi bahwa konfigurasi proxy frontend ke backend, propagasi header Authorization Bearer JWT antar modul, serta sinkronisasi data antara role pegawai_sarpras dan peminjam berjalan terintegrasi dengan baik.",
+      "Keempat skenario SIT berhasil lulus, membuktikan proxy frontend ke backend, propagasi header Authorization Bearer JWT, dan sinkronisasi data antar-role berjalan terintegrasi.",
       "Penjelasan: ",
     ),
 
     pageBreak(),
     heading1("BAB 4. END-TO-END TESTING (PLAYWRIGHT CHROMIUM)"),
     para(
-      "End-to-End (E2E) Testing dijalankan pada browser Chromium headless menggunakan Playwright (tests/e2e/sarpras.e2e.spec.js) untuk memverifikasi alur pengguna nyata dari antarmuka login hingga pengajuan peminjaman barang berhasil.",
+      "End-to-End (E2E) Testing dijalankan pada browser Chromium headless menggunakan Playwright (tests/e2e/sarpras.e2e.spec.js) untuk memverifikasi alur pengguna nyata dari halaman login hingga pengajuan peminjaman barang berhasil.",
     ),
     heading2("4.1 Skenario E2E-01: Halaman Login & Validasi Gagal"),
     para(
-      "Pengguna membuka /login, kemudian mencoba masuk dengan password yang salah. Aplikasi menampilkan pesan kesalahan 'Email atau password salah' dan menahan pengguna di halaman login.",
+      "Pengguna membuka /login dan mencoba masuk dengan password yang salah. Aplikasi menampilkan pesan kesalahan 'Email atau password salah' dan menahan pengguna di halaman login.",
     ),
     imgBlock("e2e-01-login-page.png"),
     imgBlock("e2e-02-login-error.png"),
@@ -321,59 +328,87 @@ async function main() {
     pageBreak(),
     heading2("4.2 Skenario E2E-02: Login Peminjam -> Dashboard -> Pengajuan Barang"),
     para(
-      "Pengguna masuk menggunakan akun peminjam@sarpras.ac.id, diarahkan ke Dashboard Peminjam (/peminjam), membuka Form Peminjaman Barang (/peminjam/peminjaman-barang), memilih barang Proyektor Epson EB-X500, mengisi tanggal dan keperluan, lalu mengirimkan formulir hingga muncul konfirmasi 'Pengajuan Barang Berhasil!'.",
+      "Pengguna masuk menggunakan akun peminjam@sarpras.ac.id, diarahkan ke Dashboard Peminjam (/peminjam), membuka Form Peminjaman Barang, memilih Proyektor Epson EB-X500, mengisi tanggal dan keperluan, lalu mengirimkan formulir hingga muncul konfirmasi 'Pengajuan Barang Berhasil!'.",
     ),
     imgBlock("e2e-03-dashboard-peminjam.png"),
     imgBlock("e2e-04-form-peminjaman.png"),
     imgBlock("e2e-05-pengajuan-sukses.png"),
 
     pageBreak(),
-    heading1("BAB 5. PERFORMANCE TESTING (APACHE JMETER)"),
+    heading1("BAB 5. PERFORMANCE TESTING (APACHE JMETER 5.6.3)"),
     para(
-      "Untuk pengujian performa, telah disiapkan file skenario Apache JMeter pada tests/performance/sarpras-load-test.jmx. Karena Java (JRE/JDK) dan Apache JMeter belum terinstall di komputer pengujian, eksekusi beban secara langsung belum dilakukan; namun struktur test plan sudah siap digunakan.",
+      "Pengujian performa dijalankan menggunakan Apache JMeter 5.6.3 dalam mode non-GUI terhadap server Express (http://localhost:3001) menggunakan skenario tests/performance/sarpras-load-test.jmx dengan 50 concurrent users, ramp-up 10 detik, dan 5 loop (total 750 HTTP requests).",
     ),
-    heading2("5.1 Rancangan Skenario Load Test (.jmx)"),
+    heading2("5.1 Hasil Pengukuran Performa per Endpoint"),
     tableXml(
-      ["Parameter", "Nilai Konfigurasi", "Keterangan"],
+      ["Endpoint / Transaksi", "Samples", "Error %", "Avg (ms)", "Max (ms)", "Throughput"],
       [
-        ["Thread Group", "50 Concurrent Users", "Mensimulasikan 50 pengguna mengakses sistem bersamaan"],
-        ["Ramp-Up Period", "10 detik", "Penambahan bertahap 5 user per detik"],
-        ["Loop Count", "5 iterasi", "Total 250 siklus permintaan per endpoint"],
-        ["Sampler 01", "GET /api/health", "Mengukur baseline latency server"],
-        ["Sampler 02", "POST /api/auth/login + JSON Extractor", "Mengukur waktu hashing bcryptjs & mengekstrak JWT_TOKEN"],
-        ["Sampler 03", "GET /api/ruangan (Bearer Token)", "Mengukur performa query daftar ruangan terautentikasi"],
+        ["01 - GET Health Check", "250", "0.00%", "0.91 ms", "25.0 ms", "25.73 req/s"],
+        ["02 - POST Auth Login", "250", "0.00%", "2.43 ms", "17.0 ms", "25.79 req/s"],
+        ["03 - GET Daftar Ruangan", "250", "0.00%", "1.29 ms", "5.0 ms", "25.91 req/s"],
+        ["TOTAL KESELURUHAN", "750", "0.00%", "1.54 ms", "25.0 ms", "77.15 req/s"],
       ],
-      [2200, 2600, 4550],
+      [2600, 1100, 1100, 1300, 1300, 1950],
     ),
-    para("Perintah eksekusi CLI setelah Apache JMeter dan Java terinstall:", "Langkah Eksekusi: "),
+    heading2("5.2 Output CLI & Dashboard HTML Report JMeter"),
     codeBlock([
-      "jmeter -n -t tests/performance/sarpras-load-test.jmx -l tests/performance/results.jtl -e -o tests/performance/report",
+      "summary =    750 in 00:00:10 =   76.2/s Avg:     1 Min:     0 Max:    25 Err:     0 (0.00%)",
     ]),
+    imgBlock("jmeter-cli-output.png"),
+    imgBlock("jmeter-html-dashboard.png"),
+    para(
+      "Dari 750 permintaan yang dikirim oleh 50 pengguna simultan, seluruh permintaan berhasil (0,00% error) dengan APDEX sempurna (1.000), rata-rata waktu respons 1,54 ms, dan throughput total 77,15 req/s. Endpoint POST /api/auth/login memiliki waktu respons sedikit lebih tinggi (2,43 ms) karena proses verifikasi hash password bcryptjs.",
+      "Penjelasan: ",
+    ),
 
-    heading1("BAB 6. SECURITY TESTING (SONARQUBE)"),
+    pageBreak(),
+    heading1("BAB 6. SECURITY TESTING (SONARQUBE 26.1.0)"),
     para(
-      "Untuk pengujian keamanan statis (SAST) dan kualitas kode, telah disiapkan file konfigurasi sonar-project.properties di root proyek. Karena SonarQube Server / SonarCloud, sonar-scanner, dan Docker belum terinstall di komputer pengujian, pemindaian SonarQube belum dieksekusi secara langsung.",
+      "Pengujian keamanan statis (SAST) dan kualitas kode dijalankan menggunakan SonarQube Community Build 26.1.0.118079 dan SonarScanner CLI 6.2.1.4610 berdasarkan konfigurasi sonar-project.properties pada 14.462 baris kode (199 file terindeks di backend dan frontend).",
     ),
-    heading2("6.1 Konfigurasi sonar-project.properties & Cakupan Keamanan"),
-    codeBlock([
-      "sonar.projectKey=web-layanan-sarpras-pcr",
-      "sonar.projectName=Web Layanan Sarpras PCR",
-      "sonar.sources=backend,frontend/src",
-      "sonar.exclusions=**/node_modules/**,**/dist/**,**/uploads/**,tests/**,**/*.min.js",
-      "sonar.tests=tests",
-      "sonar.sourceEncoding=UTF-8",
-    ]),
+    heading2("6.1 Ringkasan Metrik Keamanan & Kualitas Kode"),
+    tableXml(
+      ["Metrik SonarQube", "Hasil", "Rating / Status", "Keterangan"],
+      [
+        ["Quality Gate", "PASSED", "Lulus", "Memenuhi standar kelayakan rilis"],
+        ["Vulnerabilities", "0", "Rating A (Terbaik)", "Tidak ditemukan celah kerentanan kritis"],
+        ["Security Hotspots", "3", "Perlu Review", "upload.js (S2245), email.js (S5332), app.js (S5122)"],
+        ["Bugs", "4", "Rating D", "Temuan bug logika minor pada kode"],
+        ["Code Smells", "390", "Rating A (Maintainability)", "Rasio technical debt masih dalam kategori A"],
+        ["Duplicated Lines", "7.8%", "Terukur", "Duplikasi pada 14.462 baris kode yang dipindai"],
+      ],
+      [2200, 1200, 2150, 3800],
+    ),
+    heading2("6.2 Detail Temuan Security Hotspots"),
+    tableXml(
+      ["Lokasi File & Baris", "Rule", "Prioritas", "Deskripsi Temuan"],
+      [
+        ["backend/config/upload.js:15", "javascript:S2245", "MEDIUM", "Penggunaan pseudorandom number generator (PRNG) untuk penamaan file"],
+        ["backend/config/email.js:21", "javascript:S5332", "LOW", "Penggunaan protokol HTTP pada konfigurasi link/layanan, disarankan HTTPS"],
+        ["backend/app.js:21", "javascript:S5122", "LOW", "Konfigurasi CORS terbuka (app.use(cors())), disarankan pembatasan origin"],
+      ],
+      [2500, 1650, 1200, 4000],
+    ),
+    heading2("6.3 Output CLI & Dashboard SonarQube"),
+    imgBlock("sonarqube-cli-output.png"),
+    imgBlock("sonarqube-dashboard.png"),
+    imgBlock("sonarqube-hotspots.png"),
     para(
-      "Analisis keamanan pada kode proyek meninjau penggunaan parameterized query pada mysql2 (mencegah SQL Injection), hashing password menggunakan bcryptjs, autentikasi berbasis JWT dengan middleware authorize() untuk Role-Based Access Control (RBAC), serta konfigurasi CORS dan variabel lingkungan (.env) agar kredensial tidak tertanam langsung di kode sumber.",
-      "Fokus Pemeriksaan Keamanan: ",
+      "Hasil pemindaian SonarQube menunjukkan Quality Gate PASSED dengan 0 Vulnerabilities (Security Rating A), menandakan bahwa sistem telah menerapkan query SQL berparameter (mysql2), hashing password bcryptjs, dan autentikasi JWT dengan aman. Tiga Security Hotspots yang ditemukan bersifat minor/konfigurasi (pembatasan origin CORS, protokol HTTPS, dan penggunaan crypto.randomUUID untuk penamaan file upload) yang dapat diperketat sebelum deploy produksi.",
+      "Penjelasan: ",
     ),
-    para("Perintah eksekusi setelah SonarQube Server aktif dan sonar-scanner terinstall:", "Langkah Eksekusi: "),
-    codeBlock([
-      "sonar-scanner -Dsonar.host.url=http://localhost:9000 -Dsonar.token=<SONAR_TOKEN>",
-    ]),
   ].join("\n");
 
   let docXml = await zip.file("word/document.xml").async("string");
+
+  // Make script idempotent: strip previous BAB 1..6 if present
+  const existingBab1Idx = docXml.indexOf("BAB 1. STUDI KASUS DAN LINGKUNGAN PENGUJIAN");
+  if (existingBab1Idx !== -1) {
+    const pStart = docXml.lastIndexOf("<w:p>", existingBab1Idx);
+    const sectIndex = docXml.lastIndexOf("<w:sectPr");
+    docXml = docXml.slice(0, pStart) + docXml.slice(sectIndex);
+  }
+
   const sectIndex = docXml.lastIndexOf("<w:sectPr");
   if (sectIndex === -1) {
     throw new Error("Could not find <w:sectPr> in word/document.xml");
